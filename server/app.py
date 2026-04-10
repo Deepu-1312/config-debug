@@ -61,6 +61,32 @@ def tasks():
 _ui_env = ConfigDebugEnvironment()
 
 
+def format_state(env):
+    """Format environment state with progress bar and RL signals."""
+    state = env.state
+    progress_bar = "█" * int(state.progress_ratio * 10) + "░" * (10 - int(state.progress_ratio * 10))
+    
+    return f"""
+Task Progress: {len(state.tasks_completed)+1}/7
+Progress: {progress_bar} ({int(state.progress_ratio*100)}%)
+Total Reward: {state.total_reward:.2f}
+
+Current Task: {state.current_task_id}
+Difficulty: {state.current_difficulty}
+
+Bugs Found: {state.bugs_found_so_far}
+Error: {state.current_error_message or 'None'}
+
+Completed: {', '.join(state.tasks_completed) if state.tasks_completed else 'None'}
+Remaining: {', '.join(state.tasks_remaining[:3]) if state.tasks_remaining else 'None'}
+"""
+
+
+def ui_get_state():
+    """Get current environment state (inspectable state)."""
+    return format_state(_ui_env)
+
+
 def ui_reset():
     _ui_env.reset()
     obs = _ui_env._build_observation()
@@ -69,7 +95,7 @@ def ui_reset():
         obs.task_description,
         obs.broken_config,
         obs.error_message,
-        json.dumps({"episode_id": _ui_env._episode_id, "step_count": _ui_env._global_step, "total_reward": _ui_env.total_reward, "tasks_completed": _ui_env.tasks_completed}, indent=2),
+        format_state(_ui_env),
         "Environment reset. Submit a fixed config to begin.",
     )
 
@@ -81,7 +107,7 @@ def ui_step(fixed_config):
             "",
             "",
             "Episode done. Click Reset to start again.",
-            json.dumps({"total_reward": _ui_env.total_reward, "tasks_completed": _ui_env.tasks_completed}, indent=2),
+            format_state(_ui_env),
             f"Final score: {_ui_env.total_reward:.1f} / {len(TASK_ORDER)}.0",
         )
 
@@ -94,7 +120,7 @@ def ui_step(fixed_config):
         obs.task_description,
         obs.broken_config,
         obs.error_message,
-        json.dumps({"episode_id": _ui_env._episode_id, "step_count": _ui_env._global_step, "total_reward": _ui_env.total_reward, "tasks_completed": _ui_env.tasks_completed}, indent=2),
+        format_state(_ui_env),
         history,
     )
 
@@ -116,10 +142,11 @@ with gr.Blocks(title="ConfigDebugEnv") as demo:
             with gr.Row():
                 reset_btn = gr.Button("Reset Environment", variant="secondary")
                 step_btn = gr.Button("Step", variant="primary")
+                state_btn = gr.Button("Get State", variant="secondary")
 
         with gr.Column(scale=1):
             gr.Markdown("### State Observer")
-            state_display = gr.Textbox(label="Current State", interactive=False, lines=12)
+            state_display = gr.Textbox(label="Current State (with RL Signals)", interactive=False, lines=14)
             history_display = gr.Textbox(label="Action History / Reward", interactive=False, lines=4)
 
     reset_btn.click(
@@ -131,6 +158,11 @@ with gr.Blocks(title="ConfigDebugEnv") as demo:
         inputs=[fixed_config_input],
         outputs=[task_info, task_desc, broken_config, error_msg, state_display, history_display],
     )
+    state_btn.click(
+        fn=ui_get_state,
+        outputs=[state_display],
+    )
+
 
 app = gr.mount_gradio_app(app, demo, path="/")
 
