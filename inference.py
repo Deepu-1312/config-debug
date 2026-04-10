@@ -126,6 +126,14 @@ def get_model_message(client: OpenAI, obs: dict, step: int, history: List[str]) 
 
 
 async def main() -> None:
+    # Always log START first, before any validation
+    log_start(task=TASK_NAME, env=BENCHMARK, model=MODEL_NAME)
+    
+    # Validate HF_TOKEN is present
+    if not API_KEY:
+        print("[END] success=false error=Missing HF_TOKEN", flush=True)
+        exit(0)
+    
     client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
 
     # Connect to the environment via HTTP
@@ -160,8 +168,6 @@ async def main() -> None:
     steps_taken = 0
     score = 0.0
     success = False
-
-    log_start(task=TASK_NAME, env=BENCHMARK, model=MODEL_NAME)
 
     try:
         result = await env.reset()
@@ -206,4 +212,7 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except Exception as e:
+        print(f"[END] success=false error={str(e)}", flush=True)
