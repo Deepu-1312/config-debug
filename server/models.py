@@ -33,3 +33,9 @@ class ConfigDebugState(State):
     is_done: bool = False
     tasks_completed: List[str] = []
     tasks_remaining: List[str] = []
+    
+    # Enhanced state fields for better RL signal
+    bugs_found_so_far: int = 0
+    current_error_message: Optional[str] = None
+    progress_ratio: float = 0.0
+    current_difficulty: Optional[str] = None

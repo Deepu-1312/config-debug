@@ -89,10 +89,16 @@ class ConfigDebugEnvironment(Environment):
 
     @property
     def state(self) -> ConfigDebugState:
-        """Return current environment state."""
+        """Return current environment state with enhanced RL signals."""
         tasks_remaining = self.task_ids[self.current_task_index:]
         if self._done:
             tasks_remaining = []
+
+        total_tasks = len(self.task_ids)
+        completed_tasks = len(self.tasks_completed)
+        progress_ratio = completed_tasks / total_tasks if total_tasks > 0 else 0.0
+
+        current_task = get_task(self._current_task_id())
 
         return ConfigDebugState(
             episode_id=self._episode_id,
@@ -104,6 +110,11 @@ class ConfigDebugEnvironment(Environment):
             is_done=self._done,
             tasks_completed=list(self.tasks_completed),
             tasks_remaining=tasks_remaining,
+            # Enhanced RL signals
+            bugs_found_so_far=self.bugs_found_so_far,
+            current_error_message=self.current_error_message,
+            progress_ratio=round(progress_ratio, 2),
+            current_difficulty=current_task.difficulty,
         )
 
     # ---- Internal helpers ----
